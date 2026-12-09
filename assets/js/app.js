@@ -5,10 +5,10 @@
     {
       id: 'light_bill',
       num: '1',
-      title: '1. લાઈટ બિલ (Light / Electricity Bill)',
+      title: '1. લાઈટ બિલ (Light Bill)',
       shortTitle: 'Light Bill',
-      subtitle: 'Image, PDF, DOC/DOCX અપલોડ કરો અથવા ટેક્સ્ટ વિગત લખો',
-      textPlaceholder: 'દા.ત. ગ્રાહક નંબર, PGVCL/DGVCL બિલ વિગત અથવા અન્ય નોંધ...',
+      subtitle: 'લાઈટ બિલનો ફોટો, PDF, Word ફાઈલ અથવા લખાણ મૂકો',
+      textPlaceholder: 'અહીં લાઈટ બિલની વિગત (જેમ કે ગ્રાહક નંબર / નોંધ) લખો...',
       isContactField: false
     },
     {
@@ -16,8 +16,8 @@
       num: '2',
       title: '2. પાન કાર્ડ (PAN Card)',
       shortTitle: 'PAN Card',
-      subtitle: 'પાન કાર્ડનો ફોટો, PDF, DOC અથવા PAN નંબર લખો',
-      textPlaceholder: 'દા.ત. PAN Number: ABCDE1234F અથવા અન્ય વિગત...',
+      subtitle: 'પાન કાર્ડનો ફોટો, PDF, Word ફાઈલ અથવા PAN નંબર મૂકો',
+      textPlaceholder: 'અહીં પાન કાર્ડ નંબર (દા.ત. ABCDE1234F) અથવા વિગત લખો...',
       isContactField: false
     },
     {
@@ -25,8 +25,8 @@
       num: '3',
       title: '3. આધાર કાર્ડ (Aadhaar Card)',
       shortTitle: 'Aadhaar Card',
-      subtitle: 'આગળ-પાછળના ફોટા, e-Aadhaar PDF, DOC અથવા ટેક્સ્ટ ઉમેરો',
-      textPlaceholder: 'દા.ત. આધાર કાર્ડની વિગત અથવા સરનામાની નોંધ...',
+      subtitle: 'આગળ-પાછળના ફોટા, e-Aadhaar PDF, Word અથવા લખાણ મૂકો',
+      textPlaceholder: 'અહીં આધાર કાર્ડની વિગત અથવા સરનામું લખો...',
       isContactField: false
     },
     {
@@ -34,8 +34,8 @@
       num: '4',
       title: '4. કેન્સલ ચેક (Cancelled Cheque)',
       shortTitle: 'Cancelled Cheque',
-      subtitle: 'ચેકનો ફોટો, PDF, DOC અથવા બેંક/IFSC વિગત લખો',
-      textPlaceholder: 'દા.ત. Bank Name, A/C No., IFSC Code...',
+      subtitle: 'કેન્સલ ચેકનો ફોટો, PDF, Word ફાઈલ અથવા બેંક વિગત મૂકો',
+      textPlaceholder: 'અહીં બેંકનું નામ, ખાતા નંબર અને IFSC Code લખો...',
       isContactField: false
     },
     {
@@ -43,9 +43,9 @@
       num: '5',
       title: '5. ઈમેલ આઈડી (Email ID)',
       shortTitle: 'Email ID',
-      subtitle: 'ઈમેલ એડ્રેસ લખો (અથવા ઈચ્છો તો Image/PDF/DOC જોડો)',
+      subtitle: 'તમારું Email ID લખો (અથવા ફોટો/ફાઈલ જોડો)',
       inputType: 'email',
-      textPlaceholder: 'e.g. customer@gmail.com',
+      textPlaceholder: 'દા.ત. name@gmail.com',
       isContactField: true
     },
     {
@@ -53,9 +53,9 @@
       num: '6',
       title: '6. મોબાઈલ નંબર (Mobile Number)',
       shortTitle: 'Mobile Number',
-      subtitle: '10 અંકનો મોબાઈલ નંબર લખો (અથવા Image/PDF/DOC જોડો)',
+      subtitle: 'તમારો 10 અંકનો મોબાઈલ નંબર લખો (અથવા ફોટો/ફાઈલ જોડો)',
       inputType: 'tel',
-      textPlaceholder: 'e.g. +91 98765 43210',
+      textPlaceholder: 'દા.ત. 9876543210',
       isContactField: true
     }
   ];
@@ -71,7 +71,8 @@
     })),
     extraSlots: [],
     extraCounter: 0,
-    lastPdfBlobUrl: null
+    lastPdfBlobUrl: null,
+    customFilenameEdited: false
   };
 
   let fileIdCounter = 1;
@@ -83,10 +84,8 @@
   const completionBar = document.getElementById('completionBar');
   const statusPills = document.getElementById('statusPills');
 
-  const applicantNameEl = document.getElementById('applicantName');
-  const consumerNoEl = document.getElementById('consumerNo');
-  const solarCapacityEl = document.getElementById('solarCapacity');
-  const applicationDateEl = document.getElementById('applicationDate');
+  const flatNumberEl = document.getElementById('flatNumber');
+  const filenamePreviewText = document.getElementById('filenamePreviewText');
 
   const qualityPresetEl = document.getElementById('qualityPreset');
   const orientationModeEl = document.getElementById('orientationMode');
@@ -108,12 +107,39 @@
   const resultMeta = document.getElementById('resultMeta');
   const btnPreviewToggle = document.getElementById('btnPreviewToggle');
   const btnDownloadPdf = document.getElementById('btnDownloadPdf');
+  const btnOpenPdfTab = document.getElementById('btnOpenPdfTab');
   const pdfPreviewWrap = document.getElementById('pdfPreviewWrap');
   const pdfPreviewFrame = document.getElementById('pdfPreviewFrame');
   const toastContainer = document.getElementById('toastContainer');
 
-  // Set default date to today
-  applicationDateEl.value = new Date().toISOString().slice(0, 10);
+  function buildSuggestedBaseName(rawFlat) {
+    const cleanFlat = (rawFlat || '')
+      .trim()
+      .replace(/[^A-Za-z0-9\u0A80-\u0AFF_-]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    if (!cleanFlat) return 'Solar_Documents';
+    if (/^flat[_-]?/i.test(cleanFlat)) {
+      return `${cleanFlat}_Solar_Documents`;
+    }
+    return `Flat_${cleanFlat}_Solar_Documents`;
+  }
+
+  function syncFilenameFromFlat() {
+    if (!state.customFilenameEdited) {
+      const base = buildSuggestedBaseName(flatNumberEl.value);
+      outputFileNameEl.value = base;
+    }
+    const displayBase = (outputFileNameEl.value || 'Solar_Documents')
+      .trim()
+      .replace(/\.pdf$/i, '') || 'Solar_Documents';
+    filenamePreviewText.textContent = `${displayBase}.pdf`;
+  }
+
+  flatNumberEl.addEventListener('input', syncFilenameFromFlat);
+  outputFileNameEl.addEventListener('input', () => {
+    state.customFilenameEdited = outputFileNameEl.value.trim().length > 0;
+    syncFilenameFromFlat();
+  });
 
   function showToast(message, type = 'info') {
     const el = document.createElement('div');
@@ -159,15 +185,15 @@
     if (slot.id === 'email_id') {
       const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val);
       return valid
-        ? { text: 'Valid Email ID', cls: 'ok' }
-        : { text: 'કૃપા કરીને સાચો Email ID તપાસો (e.g. name@gmail.com)', cls: 'warn' };
+        ? { text: 'Email બરાબર છે ✓', cls: 'ok' }
+        : { text: 'સાચું Email લખો (દા.ત. name@gmail.com)', cls: 'warn' };
     }
     if (slot.id === 'mobile_number') {
       const digits = val.replace(/\D/g, '');
       if (digits.length === 10 || (digits.length === 12 && digits.startsWith('91'))) {
-        return { text: 'Valid Mobile Number', cls: 'ok' };
+        return { text: 'મોબાઈલ નંબર બરાબર છે ✓', cls: 'ok' };
       }
-      return { text: '10 અંકનો મોબાઈલ નંબર દાખલ કરો', cls: 'warn' };
+      return { text: '10 અંકનો મોબાઈલ નંબર લખો', cls: 'warn' };
     }
     return { text: '', cls: '' };
   }
@@ -180,7 +206,7 @@
     for (const file of incoming) {
       const category = window.SolarPdfEngine.getFileCategory(file);
       if (category === 'unknown') {
-        showToast(`Unsupported file: ${file.name}. Use Image, PDF, DOC, DOCX, or TXT.`, 'error');
+        showToast(`આ ફાઈલ સપોર્ટ નથી (${file.name}). ફોટો, PDF, DOC અથવા DOCX મૂકો.`, 'error');
         continue;
       }
 
@@ -223,9 +249,9 @@
     item.pdfMeta = info;
     if (info.ok) {
       if (info.thumbUrl) item.previewUrl = info.thumbUrl;
-      showToast(`Unlocked "${item.file.name}" (${info.numPages} pages)`, 'success');
+      showToast(`PDF ખુલી ગઈ (${info.numPages} પેજ)`, 'success');
     } else if (info.needsPassword) {
-      showToast('Incorrect PDF password. Please try again.', 'error');
+      showToast('ખોટો પાસવર્ડ છે, ફરી પ્રયત્ન કરો.', 'error');
     }
     renderSlot(slot);
   }
@@ -263,15 +289,15 @@
     infoEl.className = 'file-info';
     let details = `${item.category.toUpperCase()} • ${window.SolarPdfEngine.formatBytes(item.file.size)}`;
     if (item.category === 'image' && item.rotation) {
-      details += ` • Rotated ${item.rotation}°`;
+      details += ` • ${item.rotation}° ફેરવેલ`;
     }
     if (item.category === 'pdf' && item.pdfMeta) {
       if (item.pdfMeta.loading) {
-        details += ' • Inspecting...';
+        details += ' • તપાસી રહ્યું છે...';
       } else if (item.pdfMeta.needsPassword) {
-        details += ' • Password Protected';
+        details += ' • પાસવર્ડ જોઈએ છે';
       } else if (item.pdfMeta.numPages) {
-        details += ` • ${item.pdfMeta.numPages} page${item.pdfMeta.numPages > 1 ? 's' : ''}`;
+        details += ` • ${item.pdfMeta.numPages} પેજ`;
       }
     }
     infoEl.textContent = details;
@@ -286,13 +312,13 @@
 
       const pwInput = document.createElement('input');
       pwInput.type = 'password';
-      pwInput.placeholder = item.pdfMeta.wrongPassword ? 'Wrong password, retry...' : 'PDF Password (e.g. e-Aadhaar)';
+      pwInput.placeholder = item.pdfMeta.wrongPassword ? 'ખોટો પાસવર્ડ, ફરી લખો' : 'PDF પાસવર્ડ લખો';
       pwInput.value = item.password || '';
 
       const pwBtn = document.createElement('button');
       pwBtn.type = 'button';
       pwBtn.className = 'btn btn-outline btn-sm';
-      pwBtn.textContent = 'Unlock';
+      pwBtn.textContent = 'ખોલો';
       pwBtn.addEventListener('click', () => unlockPdfItem(slot.id, item.id, pwInput.value));
       pwInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -314,7 +340,7 @@
       const rotateBtn = document.createElement('button');
       rotateBtn.type = 'button';
       rotateBtn.className = 'icon-btn';
-      rotateBtn.title = 'Rotate 90°';
+      rotateBtn.title = 'ફોટો સીધો કરો (Rotate 90°)';
       rotateBtn.innerHTML = '&#8635;';
       rotateBtn.addEventListener('click', () => {
         item.rotation = (item.rotation + 90) % 360;
@@ -327,7 +353,7 @@
       const upBtn = document.createElement('button');
       upBtn.type = 'button';
       upBtn.className = 'icon-btn';
-      upBtn.title = 'Move Up';
+      upBtn.title = 'ઉપર લઈ જાઓ';
       upBtn.innerHTML = '&#8593;';
       upBtn.addEventListener('click', () => {
         const tmp = slot.files[index - 1];
@@ -342,7 +368,7 @@
       const downBtn = document.createElement('button');
       downBtn.type = 'button';
       downBtn.className = 'icon-btn';
-      downBtn.title = 'Move Down';
+      downBtn.title = 'નીચે લઈ જાઓ';
       downBtn.innerHTML = '&#8595;';
       downBtn.addEventListener('click', () => {
         const tmp = slot.files[index + 1];
@@ -356,7 +382,7 @@
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'icon-btn danger';
-    delBtn.title = 'Remove file';
+    delBtn.title = 'દૂર કરો';
     delBtn.innerHTML = '&times;';
     delBtn.addEventListener('click', () => {
       revokeFilePreviews(item);
@@ -370,6 +396,19 @@
     row.appendChild(meta);
     row.appendChild(actions);
     return row;
+  }
+
+  function getStatusLabel(slot) {
+    if (slot.files.length > 0 && slot.text.trim()) {
+      return `${slot.files.length} ફાઈલ + લખાણ`;
+    }
+    if (slot.files.length > 0) {
+      return `${slot.files.length} ફાઈલ જોડેલ ✓`;
+    }
+    if (slot.text.trim()) {
+      return 'લખાણ તૈયાર ✓';
+    }
+    return 'બાકી છે';
   }
 
   function buildSlotCardElement(slot) {
@@ -396,7 +435,7 @@
       titleInput.type = 'text';
       titleInput.className = 'extra-title-input';
       titleInput.value = slot.title;
-      titleInput.placeholder = 'Document Title (e.g. Roof Photo / Quotation)';
+      titleInput.placeholder = 'ડોક્યુમેન્ટનું નામ લખો (દા.ત. છતનો ફોટો)';
       titleInput.addEventListener('input', () => {
         slot.title = titleInput.value || 'Extra Document';
         slot.shortTitle = slot.title;
@@ -423,22 +462,14 @@
 
     const statusBadge = document.createElement('span');
     statusBadge.className = 'slot-status-badge';
-    if (slot.files.length > 0 && slot.text.trim()) {
-      statusBadge.textContent = `${slot.files.length} File + Text`;
-    } else if (slot.files.length > 0) {
-      statusBadge.textContent = `${slot.files.length} File${slot.files.length > 1 ? 's' : ''} Ready`;
-    } else if (slot.text.trim()) {
-      statusBadge.textContent = 'Text Ready';
-    } else {
-      statusBadge.textContent = 'Pending';
-    }
+    statusBadge.textContent = getStatusLabel(slot);
     rightHead.appendChild(statusBadge);
 
     if (slot.isExtra) {
       const removeSlotBtn = document.createElement('button');
       removeSlotBtn.type = 'button';
       removeSlotBtn.className = 'icon-btn danger';
-      removeSlotBtn.title = 'Remove Extra Document';
+      removeSlotBtn.title = 'દૂર કરો';
       removeSlotBtn.innerHTML = '&times;';
       removeSlotBtn.addEventListener('click', () => {
         slot.files.forEach(revokeFilePreviews);
@@ -452,14 +483,14 @@
     head.appendChild(rightHead);
     card.appendChild(head);
 
-    // Tabs: Files vs Text (or Text vs Files for Contact fields)
+    // Simple 2-Button Switcher (Files vs Text)
     const tabs = document.createElement('div');
     tabs.className = 'mode-tabs';
 
     const tabFiles = document.createElement('button');
     tabFiles.type = 'button';
     tabFiles.className = `mode-tab ${slot.activeTab === 'files' ? 'active' : ''}`;
-    tabFiles.textContent = `Upload (Image / PDF / DOC)${slot.files.length ? ` (${slot.files.length})` : ''}`;
+    tabFiles.textContent = `ફોટો / PDF / DOC${slot.files.length ? ` (${slot.files.length})` : ''}`;
     tabFiles.addEventListener('click', () => {
       slot.activeTab = 'files';
       renderSlot(slot);
@@ -469,8 +500,8 @@
     tabText.type = 'button';
     tabText.className = `mode-tab ${slot.activeTab === 'text' ? 'active' : ''}`;
     tabText.textContent = slot.isContactField
-      ? `${slot.shortTitle} (Text)${slot.text.trim() ? ' ✓' : ''}`
-      : `Text / Note${slot.text.trim() ? ' ✓' : ''}`;
+      ? `${slot.id === 'email_id' ? 'ઈમેલ લખો' : 'નંબર લખો'}${slot.text.trim() ? ' ✓' : ''}`
+      : `લખાણ લખો (Text)${slot.text.trim() ? ' ✓' : ''}`;
     tabText.addEventListener('click', () => {
       slot.activeTab = 'text';
       renderSlot(slot);
@@ -501,11 +532,11 @@
       dropzone.className = 'dropzone';
       dropzone.tabIndex = 0;
       dropzone.innerHTML = `
-        <div class="dropzone-icon">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        </div>
-        <div class="dropzone-main">અહીં ક્લિક કરો અથવા ફાઈલ Drag &amp; Drop કરો</div>
-        <div class="dropzone-sub">Image (JPG/PNG/WEBP), PDF, DOC, DOCX, TXT (Multiple supported)</div>
+        <span class="dropzone-cta">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          ફોટો અથવા ફાઈલ પસંદ કરો
+        </span>
+        <div class="dropzone-sub">ફોટો (JPG/PNG), PDF અથવા Word (DOC/DOCX) — 1 થી વધુ મૂકી શકો છો</div>
       `;
       dropzone.addEventListener('click', () => fileInput.click());
       dropzone.addEventListener('keydown', (e) => {
@@ -565,14 +596,8 @@
 
           const nowHas = slot.files.length > 0 || slot.text.trim().length > 0;
           card.classList.toggle('has-content', nowHas);
-          statusBadge.textContent = slot.files.length > 0 && slot.text.trim()
-            ? `${slot.files.length} File + Text`
-            : slot.text.trim()
-              ? 'Text Ready'
-              : slot.files.length > 0
-                ? `${slot.files.length} Files Ready`
-                : 'Pending';
-          tabText.textContent = `${slot.shortTitle} (Text)${slot.text.trim() ? ' ✓' : ''}`;
+          statusBadge.textContent = getStatusLabel(slot);
+          tabText.textContent = `${slot.id === 'email_id' ? 'ઈમેલ લખો' : 'નંબર લખો'}${slot.text.trim() ? ' ✓' : ''}`;
           updateChecklistProgress();
         });
 
@@ -587,14 +612,8 @@
           slot.text = ta.value;
           const nowHas = slot.files.length > 0 || slot.text.trim().length > 0;
           card.classList.toggle('has-content', nowHas);
-          statusBadge.textContent = slot.files.length > 0 && slot.text.trim()
-            ? `${slot.files.length} File + Text`
-            : slot.text.trim()
-              ? 'Text Ready'
-              : slot.files.length > 0
-                ? `${slot.files.length} Files Ready`
-                : 'Pending';
-          tabText.textContent = `Text / Note${slot.text.trim() ? ' ✓' : ''}`;
+          statusBadge.textContent = getStatusLabel(slot);
+          tabText.textContent = `લખાણ લખો (Text)${slot.text.trim() ? ' ✓' : ''}`;
           updateChecklistProgress();
         });
         card.appendChild(ta);
@@ -634,7 +653,7 @@
     state.extraSlots.push({
       id: `extra_${state.extraCounter}`,
       num: String(num),
-      title: `${num}. વધારાનું ડોક્યુમેન્ટ (Extra Document ${state.extraCounter})`,
+      title: `${num}. વધારાનું ડોક્યુમેન્ટ`,
       shortTitle: `Extra ${state.extraCounter}`,
       textPlaceholder: 'વધારાની વિગત અથવા નોંધ લખો...',
       isContactField: false,
@@ -644,16 +663,6 @@
       text: ''
     });
     renderAllExtraSlots();
-  });
-
-  // Auto-suggest output filename from Applicant Name
-  applicantNameEl.addEventListener('input', () => {
-    const cleanName = applicantNameEl.value.trim().replace(/[^A-Za-z0-9\u0A80-\u0AFF_-]+/g, '_').replace(/^_+|_+$/g, '');
-    if (cleanName) {
-      outputFileNameEl.value = `Solar_Documents_${cleanName}`;
-    } else {
-      outputFileNameEl.value = 'Solar_Documents_Merged';
-    }
   });
 
   // Reset All
@@ -666,10 +675,9 @@
     });
     state.extraSlots.forEach((s) => s.files.forEach(revokeFilePreviews));
     state.extraSlots = [];
-    applicantNameEl.value = '';
-    consumerNoEl.value = '';
-    solarCapacityEl.value = '';
-    outputFileNameEl.value = 'Solar_Documents_Merged';
+    flatNumberEl.value = '';
+    state.customFilenameEdited = false;
+    syncFilenameFromFlat();
     resultBox.classList.add('hidden');
     pdfPreviewWrap.classList.add('hidden');
     if (state.lastPdfBlobUrl) {
@@ -678,38 +686,33 @@
     }
     renderAllCoreSlots();
     renderAllExtraSlots();
-    showToast('All inputs cleared.', 'info');
+    showToast('બધી વિગતો સાફ થઈ ગઈ છે.', 'info');
   });
 
   // Toggle Preview
   btnPreviewToggle.addEventListener('click', () => {
     const hidden = pdfPreviewWrap.classList.toggle('hidden');
-    btnPreviewToggle.textContent = hidden ? 'Preview PDF' : 'Hide Preview';
+    btnPreviewToggle.textContent = hidden ? 'Preview બતાવો' : 'Preview બંધ કરો';
   });
 
   // Generate Final Merged PDF
   btnGeneratePdf.addEventListener('click', async () => {
-    const baseName = (outputFileNameEl.value || 'Solar_Documents_Merged')
+    const baseName = (outputFileNameEl.value || buildSuggestedBaseName(flatNumberEl.value))
       .trim()
       .replace(/\.pdf$/i, '')
-      .replace(/[<>:"/\\|?*]+/g, '_') || 'Solar_Documents_Merged';
+      .replace(/[<>:"/\\|?*]+/g, '_') || 'Solar_Documents';
     const finalFileName = `${baseName}.pdf`;
 
     btnGeneratePdf.disabled = true;
     buildProgressBox.classList.remove('hidden');
-    buildProgressBar.style.width = '4%';
-    buildPercentLabel.textContent = '4%';
-    buildStatusLabel.textContent = 'Preparing documents...';
+    buildProgressBar.style.width = '5%';
+    buildPercentLabel.textContent = '5%';
+    buildStatusLabel.textContent = 'ડોક્યુમેન્ટ્સ તૈયાર થઈ રહ્યા છે...';
     resultBox.classList.add('hidden');
 
     try {
       const payload = {
-        applicant: {
-          name: applicantNameEl.value.trim(),
-          consumerNo: consumerNoEl.value.trim(),
-          solarCapacity: solarCapacityEl.value.trim(),
-          date: applicationDateEl.value
-        },
+        flatNumber: flatNumberEl.value.trim(),
         slots: state.slots,
         extraSlots: state.extraSlots,
         options: {
@@ -735,24 +738,31 @@
 
       btnDownloadPdf.href = blobUrl;
       btnDownloadPdf.download = finalFileName;
+      btnOpenPdfTab.href = blobUrl;
       pdfPreviewFrame.src = blobUrl;
 
       resultTitle.textContent = finalFileName;
-      resultMeta.textContent = `${result.pageCount} Page${result.pageCount > 1 ? 's' : ''} • ${window.SolarPdfEngine.formatBytes(result.sizeBytes)} • High Quality`;
+      resultMeta.textContent = `${result.pageCount} પેજ • ${window.SolarPdfEngine.formatBytes(result.sizeBytes)} • High Quality`;
 
       resultBox.classList.remove('hidden');
-      pdfPreviewWrap.classList.remove('hidden');
-      btnPreviewToggle.textContent = 'Hide Preview';
-      showToast('ફાઈનલ High-Quality Solar PDF તૈયાર થઈ ગઈ છે!', 'success');
+      // On narrow mobile phones, iframe PDF previews often don't scroll well; keep Download & Open buttons prominent
+      if (window.innerWidth > 768) {
+        pdfPreviewWrap.classList.remove('hidden');
+        btnPreviewToggle.textContent = 'Preview બંધ કરો';
+      } else {
+        pdfPreviewWrap.classList.add('hidden');
+        btnPreviewToggle.textContent = 'Preview બતાવો';
+      }
+      resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast('તમારી High-Quality Solar PDF તૈયાર છે!', 'success');
     } catch (err) {
       console.error(err);
       if (err && err.name === 'PdfPasswordError') {
         showToast(err.message, 'error');
-        // Focus the relevant file's password input if visible
         const row = document.querySelector(`[data-file-id="${err.fileId}"] input[type="password"]`);
         if (row) row.focus();
       } else {
-        showToast(err.message || 'Error generating PDF.', 'error');
+        showToast(err.message || 'PDF બનાવવામાં ભૂલ આવી.', 'error');
       }
     } finally {
       btnGeneratePdf.disabled = false;
@@ -763,5 +773,6 @@
   });
 
   // Initial Render
+  syncFilenameFromFlat();
   renderAllCoreSlots();
 })();

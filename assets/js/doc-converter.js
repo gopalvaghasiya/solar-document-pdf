@@ -694,7 +694,8 @@
     const pageCssW = 794;
     const pageCssH = 1123;
 
-    const app = payload.applicant || {};
+    const flatNumber = (payload.flatNumber || '').trim();
+    const todayDate = new Date().toISOString().slice(0, 10);
     const emailSlot = payload.slots.find((s) => s.id === 'email_id');
     const mobileSlot = payload.slots.find((s) => s.id === 'mobile_number');
 
@@ -757,20 +758,23 @@
           </div>
           <div style="text-align:right;font-size:12px;color:#475569;">
             <div style="font-weight:700;color:#0f2942;">Date / તારીખ</div>
-            <div>${escapeHtml(app.date || new Date().toISOString().slice(0, 10))}</div>
+            <div>${escapeHtml(todayDate)}</div>
           </div>
         </div>
 
-        <!-- Applicant Information (if provided) -->
-        ${(app.name || app.consumerNo || app.solarCapacity) ? `
-          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px 20px;margin-bottom:20px;">
-            <div style="font-size:12px;font-weight:800;color:#0f2942;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:10px;">
-              અરજદારની વિગત (Applicant Details)
+        <!-- Flat Number Highlight (if provided) -->
+        ${flatNumber ? `
+          <div style="background:#0f2942;color:#ffffff;border-radius:12px;padding:16px 22px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;">
+            <div>
+              <div style="font-size:11.5px;font-weight:700;color:#fcd34d;text-transform:uppercase;letter-spacing:0.05em;">
+                ફ્લેટ નંબર (FLAT NUMBER)
+              </div>
+              <div style="font-size:24px;font-weight:800;letter-spacing:0.02em;margin-top:2px;">
+                ${escapeHtml(flatNumber)}
+              </div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;font-size:13.5px;">
-              ${app.name ? `<div><span style="color:#64748b;font-size:12px;display:block;">અરજદારનું નામ (Name)</span><strong>${escapeHtml(app.name)}</strong></div>` : ''}
-              ${app.consumerNo ? `<div><span style="color:#64748b;font-size:12px;display:block;">ગ્રાહક નંબર (Consumer No.)</span><strong>${escapeHtml(app.consumerNo)}</strong></div>` : ''}
-              ${app.solarCapacity ? `<div style="grid-column:1 / -1;"><span style="color:#64748b;font-size:12px;display:block;">સોલાર ક્ષમતા / DISCOM</span><strong>${escapeHtml(app.solarCapacity)}</strong></div>` : ''}
+            <div style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;color:#fde68a;">
+              Solar Application File
             </div>
           </div>
         ` : ''}
@@ -818,7 +822,7 @@
 
       <!-- Footer -->
       <div style="border-top:1px solid #e2e8f0;padding-top:12px;display:flex;justify-content:space-between;font-size:11px;color:#64748b;">
-        <span>Generated with Solar Document PDF Builder</span>
+        <span>${flatNumber ? `Flat No: ${escapeHtml(flatNumber)} &bull; ` : ''}Solar Document PDF Maker</span>
         <span>Page 1 (Summary Cover)</span>
       </div>
     `;
@@ -857,9 +861,11 @@
    */
   async function buildFinalSolarPdf(payload, onProgress) {
     const options = payload.options || {};
+    const flatNumber = (payload.flatNumber || '').trim();
+    const flatPrefix = flatNumber ? `Flat ${flatNumber} • ` : '';
     const mergedPdf = await global.PDFLib.PDFDocument.create();
-    mergedPdf.setTitle('Solar Application Documents');
-    mergedPdf.setCreator('Solar Document PDF Builder');
+    mergedPdf.setTitle(flatNumber ? `Flat ${flatNumber} - Solar Application Documents` : 'Solar Application Documents');
+    mergedPdf.setCreator('Solar Document PDF Maker');
 
     const allSlots = [...payload.slots, ...(payload.extraSlots || [])];
 
@@ -907,13 +913,13 @@
 
         if (category === 'image') {
           formatTags.add('Image');
-          addedForSlot += await appendImageToPdf(mergedPdf, fileItem, slot.title, options);
+          addedForSlot += await appendImageToPdf(mergedPdf, fileItem, `${flatPrefix}${slot.title}`, options);
         } else if (category === 'pdf') {
           formatTags.add('PDF');
           addedForSlot += await appendPdfToPdf(mergedPdf, fileItem, options);
         } else if (category === 'docx' || category === 'doc' || category === 'text') {
           formatTags.add(category.toUpperCase());
-          addedForSlot += await appendDocumentToPdf(mergedPdf, fileItem, category, slot.title, options);
+          addedForSlot += await appendDocumentToPdf(mergedPdf, fileItem, category, `${flatPrefix}${slot.title}`, options);
         } else {
           throw new Error(`Unsupported file format "${fileItem.file.name}". Supported: Image, PDF, DOC, DOCX, TXT.`);
         }
@@ -925,10 +931,10 @@
       if (trimmedText) {
         formatTags.add('Text');
         if (!slot.isContactField && slot.files.length === 0) {
-          addedForSlot += await appendTextNotePageToPdf(mergedPdf, trimmedText, slot.title, options);
+          addedForSlot += await appendTextNotePageToPdf(mergedPdf, trimmedText, `${flatPrefix}${slot.title}`, options);
           tick(`Added text page for ${slot.shortTitle}`);
         } else if (slot.isContactField && !options.includeCoverPage && slot.files.length === 0) {
-          addedForSlot += await appendTextNotePageToPdf(mergedPdf, trimmedText, slot.title, options);
+          addedForSlot += await appendTextNotePageToPdf(mergedPdf, trimmedText, `${flatPrefix}${slot.title}`, options);
           tick(`Added ${slot.shortTitle}`);
         }
       }

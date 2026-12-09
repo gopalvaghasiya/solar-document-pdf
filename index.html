@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Solar Document PDF Builder | સોલાર ડોક્યુમેન્ટ PDF મેકર</title>
-  <meta name="description" content="Merge Solar application documents (Light Bill, PAN Card, Aadhaar Card, Cancelled Cheque, Email ID, Mobile Number) from Images, PDFs, DOC/DOCX, or Text into one high-quality PDF directly in your browser.">
+  <title>સોલાર ડોક્યુમેન્ટ PDF મેકર | Solar Document PDF Maker</title>
+  <meta name="description" content="સોલાર માટે લાઈટ બિલ, પાન કાર્ડ, આધાર કાર્ડ, કેન્સલ ચેક, ઈમેલ અને મોબાઈલ નંબર (ફોટો, PDF, DOC અથવા Text) ઉમેરી સરળતાથી એક High-Quality PDF બનાવો.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -24,27 +24,60 @@
           </svg>
         </div>
         <div>
-          <h1>Solar Document PDF Builder</h1>
-          <p class="subtitle">સોલાર અરજી માટેના તમામ ડોક્યુમેન્ટ્સ (Image, PDF, DOC, Text) એક High-Quality PDF માં</p>
+          <h1>સોલાર ડોક્યુમેન્ટ PDF મેકર</h1>
+          <p class="subtitle">બધા ડોક્યુમેન્ટ્સ (ફોટો, PDF, Word અથવા Text) ભેગા કરી એક જ સાફ PDF બનાવો</p>
         </div>
       </div>
-      <div class="header-badges">
-        <span class="badge badge-privacy" title="તમારા ડોક્યુમેન્ટ ક્યારેય સર્વર પર અપલોડ થતા નથી">
-          <span class="dot"></span> 100% Browser-Side &bull; સુરક્ષિત
+      <div class="header-actions">
+        <span class="badge badge-privacy">
+          <span class="dot"></span> 100% સુરક્ષિત (તમારા ફોનમાં જ બને છે)
         </span>
-        <button type="button" id="btnResetAll" class="btn btn-ghost btn-sm" title="Clear all inputs">
-          Reset All
+        <button type="button" id="btnResetAll" class="btn btn-ghost btn-sm" title="બધું સાફ કરો">
+          બધું સાફ કરો
         </button>
       </div>
     </div>
   </header>
 
   <main class="container main-content">
-    <!-- Progress / Completion Overview -->
+    <!-- Simple 3-Step Guide for Non-Technical Users -->
+    <section class="guide-banner" aria-label="How to use">
+      <div class="guide-step"><span>1</span> ફ્લેટ નંબર લખો</div>
+      <div class="guide-arrow" aria-hidden="true">&rarr;</div>
+      <div class="guide-step"><span>2</span> 6 વિગતોમાં ફોટો / PDF / DOC / Text ઉમેરો</div>
+      <div class="guide-arrow" aria-hidden="true">&rarr;</div>
+      <div class="guide-step"><span>3</span> નીચેના બટનથી PDF Download કરો</div>
+    </section>
+
+    <!-- Flat Number Card (Single Clean Field) -->
+    <section class="card flat-card">
+      <div class="flat-row">
+        <div class="flat-label-col">
+          <label for="flatNumber" class="flat-main-label">
+            ફ્લેટ નંબર (Flat Number)
+          </label>
+          <p class="muted">આ ફ્લેટ નંબર ફાઈનલ PDF ના નામમાં અને PDF ની અંદર બંને જગ્યાએ આવશે.</p>
+        </div>
+        <div class="flat-input-col">
+          <input
+            type="text"
+            id="flatNumber"
+            class="flat-input"
+            placeholder="દા.ત. A-101 અથવા 304"
+            autocomplete="off"
+          >
+          <div class="flat-filename-preview">
+            બનનારી PDF નું નામ: <strong id="filenamePreviewText">Solar_Documents.pdf</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Progress / Checklist Overview -->
     <section class="status-strip card" aria-label="Document Checklist Progress">
       <div class="status-left">
         <div class="status-title">
-          <strong>ડોક્યુમેન્ટ તૈયારી (Checklist):</strong>
+          <strong>ડોક્યુમેન્ટ તૈયારી:</strong>
           <span id="completionText">0 / 6 પૂર્ણ</span>
         </div>
         <div class="progress-track">
@@ -61,91 +94,33 @@
       </div>
     </section>
 
-    <!-- Optional Solar Application Header Details -->
-    <section class="card applicant-card">
-      <div class="card-header-row">
-        <div>
-          <h2>સોલાર અરજીની પ્રાથમિક વિગતો <span class="opt-tag">Optional (વૈકલ્પિક)</span></h2>
-          <p class="muted">આ વિગતો ફાઈનલ PDF ના પહેલા કવર પેજ પર સુંદર રીતે દેખાશે.</p>
-        </div>
-      </div>
-      <div class="applicant-grid">
-        <div class="field-group">
-          <label for="applicantName">ગ્રાહક / અરજદારનું નામ (Applicant Name)</label>
-          <input type="text" id="applicantName" placeholder="e.g. રમેશભાઈ પટેલ / Ramesh Patel">
-        </div>
-        <div class="field-group">
-          <label for="consumerNo">ગ્રાહક નંબર (Consumer No.)</label>
-          <input type="text" id="consumerNo" placeholder="e.g. 12345678901">
-        </div>
-        <div class="field-group">
-          <label for="solarCapacity">સોલાર ક્ષમતા / કંપની (kW / DISCOM)</label>
-          <input type="text" id="solarCapacity" placeholder="e.g. 3 kW Rooftop Solar - PGVCL">
-        </div>
-        <div class="field-group">
-          <label for="applicationDate">તારીખ (Date)</label>
-          <input type="date" id="applicationDate">
-        </div>
-      </div>
-    </section>
-
     <!-- 6 Core Solar Inputs -->
     <section class="slots-grid" id="slotsContainer" aria-label="Required Solar Documents">
-      <!-- Rendered dynamically by app.js for clean consistency -->
+      <!-- Rendered dynamically by app.js -->
     </section>
 
     <!-- Extra Optional Documents Section -->
     <section class="card extra-card">
       <div class="card-header-row">
         <div>
-          <h2>વધારાના ડોક્યુમેન્ટ્સ <span class="opt-tag">Optional</span></h2>
-          <p class="muted">પાછળ અન્ય કોઈ ડોક્યુમેન્ટ (જેમ કે પાસપોર્ટ ફોટો, છતનો ફોટો, ક્વોટેશન વગેરે) ઉમેરવા હોય તો અહીં નાખો.</p>
+          <h2>વધારાનું કોઈ ડોક્યુમેન્ટ ઉમેરવું છે? <span class="opt-tag">વૈકલ્પિક</span></h2>
+          <p class="muted">જો કોઈ બીજું પેપર કે ફોટો જોડવો હોય તો અહીં ઉમેરી શકો છો.</p>
         </div>
-        <button type="button" id="btnAddExtra" class="btn btn-outline btn-sm">+ Add Extra Document</button>
+        <button type="button" id="btnAddExtra" class="btn btn-outline btn-sm">+ બીજું ડોક્યુમેન્ટ ઉમેરો</button>
       </div>
       <div id="extraSlotsContainer" class="extra-slots-list"></div>
     </section>
 
-    <!-- Output Settings & Generate Action -->
+    <!-- Generate Action + Collapsible Advanced Settings -->
     <section class="card generate-card">
-      <div class="settings-grid">
-        <div class="setting-item">
-          <label for="qualityPreset">PDF Quality (ગુણવત્તા)</label>
-          <select id="qualityPreset">
-            <option value="ultra" selected>Ultra High Quality (300 DPI &bull; શ્રેષ્ઠ પ્રિન્ટ ક્વોલિટી)</option>
-            <option value="high">High Quality (220 DPI &bull; સંતુલિત ફાઈલ સાઈઝ)</option>
-          </select>
+      <div class="generate-main-row">
+        <div class="generate-info">
+          <h2>ફાઈનલ High-Quality PDF બનાવો</h2>
+          <p class="muted">ઉપર ઉમેરેલા બધા ફોટા, PDF, Word ફાઈલ અને વિગતો એક જ સાફ PDF માં જોડાઈ જશે.</p>
         </div>
-        <div class="setting-item">
-          <label for="orientationMode">Page Orientation (પેજ સાઈઝ)</label>
-          <select id="orientationMode">
-            <option value="auto" selected>Auto A4 (ચેક/પાન કાર્ડ માટે Landscape, બાકી Portrait)</option>
-            <option value="portrait">All A4 Portrait (બધા પેજ ઊભા)</option>
-          </select>
-        </div>
-        <div class="setting-toggles">
-          <label class="checkbox-row">
-            <input type="checkbox" id="optCoverPage" checked>
-            <span>પેજ 1 પર સારાંશ અને સંપર્ક વિગતો (Cover Summary with Email &amp; Mobile) ઉમેરો</span>
-          </label>
-          <label class="checkbox-row">
-            <input type="checkbox" id="optSectionHeaders" checked>
-            <span>દરેક ઈમેજ/ટેક્સ્ટ પેજ પર ડોક્યુમેન્ટનું નામ (Section Header) બતાવો</span>
-          </label>
-        </div>
-      </div>
-
-      <div class="generate-actions">
-        <div class="file-name-wrap">
-          <label for="outputFileName">Output PDF File Name</label>
-          <div class="filename-input-box">
-            <input type="text" id="outputFileName" value="Solar_Documents_Merged" placeholder="Solar_Documents_Merged">
-            <span>.pdf</span>
-          </div>
-        </div>
-        <button type="button" id="btnGeneratePdf" class="btn btn-primary btn-lg">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M9 15l3 3 3-3"/></svg>
-          <span>ફાઈનલ High-Quality PDF બનાવો</span>
+        <button type="button" id="btnGeneratePdf" class="btn btn-primary btn-lg btn-generate-full">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M9 15l3 3 3-3"/></svg>
+          <span>ફાઈનલ PDF બનાવો</span>
         </button>
       </div>
 
@@ -164,33 +139,76 @@
       <div id="resultBox" class="result-box hidden">
         <div class="result-summary">
           <div class="result-info">
-            <span class="success-pill">PDF Ready</span>
-            <h3 id="resultTitle">Solar_Documents_Merged.pdf</h3>
+            <span class="success-pill">PDF તૈયાર છે!</span>
+            <h3 id="resultTitle">Solar_Documents.pdf</h3>
             <p id="resultMeta" class="muted">0 Pages &bull; 0 KB</p>
           </div>
           <div class="result-buttons">
-            <button type="button" id="btnPreviewToggle" class="btn btn-outline">Preview PDF</button>
-            <a id="btnDownloadPdf" class="btn btn-primary" download="Solar_Documents_Merged.pdf" href="#">Download PDF</a>
+            <a id="btnDownloadPdf" class="btn btn-primary" download="Solar_Documents.pdf" href="#">
+              PDF Download કરો
+            </a>
+            <a id="btnOpenPdfTab" class="btn btn-outline" target="_blank" rel="noopener" href="#">
+              ખોલીને જુઓ
+            </a>
+            <button type="button" id="btnPreviewToggle" class="btn btn-ghost">Preview બંધ કરો</button>
           </div>
         </div>
         <div id="pdfPreviewWrap" class="pdf-preview-wrap hidden">
           <iframe id="pdfPreviewFrame" title="Merged Solar PDF Preview"></iframe>
         </div>
       </div>
+
+      <!-- Collapsed Advanced Options so non-technical users aren't overwhelmed -->
+      <details class="advanced-details">
+        <summary>વધારાના સેટિંગ્સ (Advanced Settings — જરૂર હોય તો જ બદલો)</summary>
+        <div class="settings-grid">
+          <div class="setting-item">
+            <label for="qualityPreset">PDF Quality (ગુણવત્તા)</label>
+            <select id="qualityPreset">
+              <option value="ultra" selected>Ultra High Quality (શ્રેષ્ઠ પ્રિન્ટ ક્વોલિટી)</option>
+              <option value="high">Standard High Quality (નાની ફાઈલ સાઈઝ)</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <label for="orientationMode">પેજ સાઈઝ (Page Orientation)</label>
+            <select id="orientationMode">
+              <option value="auto" selected>Auto A4 (ચેક/પાન કાર્ડ માટે આડું, બાકી ઊભું)</option>
+              <option value="portrait">All A4 Portrait (બધા પેજ ઊભા)</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <label for="outputFileName">PDF નું નામ બદલો (File Name)</label>
+            <div class="filename-input-box">
+              <input type="text" id="outputFileName" value="Solar_Documents" placeholder="Solar_Documents">
+              <span>.pdf</span>
+            </div>
+          </div>
+          <div class="setting-toggles">
+            <label class="checkbox-row">
+              <input type="checkbox" id="optCoverPage" checked>
+              <span>પેજ 1 પર ફ્લેટ નંબર, ઈમેલ અને મોબાઈલ સાથે સારાંશ પેજ ઉમેરો</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="optSectionHeaders" checked>
+              <span>દરેક પેજ પર ફ્લેટ નંબર અને ડોક્યુમેન્ટનું નામ બતાવો</span>
+            </label>
+          </div>
+        </div>
+      </details>
     </section>
   </main>
 
   <footer class="site-footer container">
-    <p>Solar Document PDF Builder &bull; Supported Inputs: <strong>JPG, PNG, WEBP, BMP, PDF, DOC, DOCX, TXT &amp; Text</strong> &bull; Runs 100% locally in your browser.</p>
+    <p>સોલાર ડોક્યુમેન્ટ PDF મેકર &bull; ફોટો (JPG/PNG), PDF, Word (DOC/DOCX) અને Text સપોર્ટ &bull; 100% સુરક્ષિત</p>
   </footer>
 
-  <!-- Hidden Offscreen Render Surface for High-DPI Cover/Text/DOCX Conversion -->
+  <!-- Hidden Offscreen Render Surface -->
   <div id="pdfRenderHost" class="pdf-render-host" aria-hidden="true"></div>
 
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <!-- Local Vendored Libraries (GitHub Pages Safe, Zero External CDN Dependency) -->
+  <!-- Local Vendored Libraries -->
   <script src="assets/vendor/pdf-lib.min.js"></script>
   <script src="assets/vendor/mammoth.browser.min.js"></script>
   <script src="assets/vendor/html2canvas.min.js"></script>
