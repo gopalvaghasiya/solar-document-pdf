@@ -526,11 +526,18 @@
       renderSlot(slot);
     });
 
+    const orPill = document.createElement('span');
+    orPill.className = 'mode-or-pill';
+    orPill.textContent = 'અથવા';
+    orPill.setAttribute('aria-hidden', 'true');
+
     if (slot.isContactField) {
       tabs.appendChild(tabText);
+      tabs.appendChild(orPill);
       tabs.appendChild(tabFiles);
     } else {
       tabs.appendChild(tabFiles);
+      tabs.appendChild(orPill);
       tabs.appendChild(tabText);
     }
     card.appendChild(tabs);
