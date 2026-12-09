@@ -54,7 +54,7 @@
       <div class="flat-row">
         <div class="flat-label-col">
           <label for="flatNumber" class="flat-main-label">
-            ફ્લેટ નંબર (Flat Number)
+            ફ્લેટ નંબર (Flat Number) <span class="req-star" aria-label="Required">*</span> <span class="req-tag">ફરજિયાત</span>
           </label>
           <p class="muted">આ ફ્લેટ નંબર ફાઈનલ PDF ના નામમાં અને PDF ની અંદર બંને જગ્યાએ આવશે.</p>
         </div>
@@ -69,6 +69,7 @@
           <div class="flat-filename-preview">
             બનનારી PDF નું નામ: <strong id="filenamePreviewText">Solar_Documents.pdf</strong>
           </div>
+          <div id="flatNumberError" class="field-error-msg hidden">કૃપા કરીને ફ્લેટ નંબર લખો (દા.ત. A-101)</div>
         </div>
       </div>
     </section>
@@ -123,6 +124,9 @@
           <span>ફાઈનલ PDF બનાવો</span>
         </button>
       </div>
+
+      <!-- Validation Error Banner (shown when mandatory fields are missing) -->
+      <div id="validationErrorBox" class="validation-banner hidden" role="alert"></div>
 
       <!-- Progress Bar during generation -->
       <div id="buildProgressBox" class="build-progress hidden" aria-live="polite">

@@ -67,7 +67,9 @@
       ...def,
       activeTab: def.isContactField ? 'text' : 'files',
       files: [],
-      text: ''
+      text: '',
+      hasError: false,
+      errorMessage: ''
     })),
     extraSlots: [],
     extraCounter: 0,
@@ -85,7 +87,10 @@
   const statusPills = document.getElementById('statusPills');
 
   const flatNumberEl = document.getElementById('flatNumber');
+  const flatCardEl = document.querySelector('.flat-card');
+  const flatNumberErrorEl = document.getElementById('flatNumberError');
   const filenamePreviewText = document.getElementById('filenamePreviewText');
+  const validationErrorBox = document.getElementById('validationErrorBox');
 
   const qualityPresetEl = document.getElementById('qualityPreset');
   const orientationModeEl = document.getElementById('orientationMode');
@@ -135,7 +140,14 @@
     filenamePreviewText.textContent = `${displayBase}.pdf`;
   }
 
-  flatNumberEl.addEventListener('input', syncFilenameFromFlat);
+  flatNumberEl.addEventListener('input', () => {
+    syncFilenameFromFlat();
+    if (flatNumberEl.value.trim()) {
+      flatCardEl.classList.remove('has-error');
+      flatNumberErrorEl.classList.add('hidden');
+      refreshValidationBannerIfVisible();
+    }
+  });
   outputFileNameEl.addEventListener('input', () => {
     state.customFilenameEdited = outputFileNameEl.value.trim().length > 0;
     syncFilenameFromFlat();
@@ -233,9 +245,12 @@
       }
     }
 
+    slot.hasError = false;
+    slot.errorMessage = '';
     slot.activeTab = 'files';
     renderSlot(slot);
     updateChecklistProgress();
+    refreshValidationBannerIfVisible();
   }
 
   async function unlockPdfItem(slotId, fileId, password) {
@@ -249,6 +264,9 @@
     item.pdfMeta = info;
     if (info.ok) {
       if (info.thumbUrl) item.previewUrl = info.thumbUrl;
+      slot.hasError = false;
+      slot.errorMessage = '';
+      refreshValidationBannerIfVisible();
       showToast(`PDF ખુલી ગઈ (${info.numPages} પેજ)`, 'success');
     } else if (info.needsPassword) {
       showToast('ખોટો પાસવર્ડ છે, ફરી પ્રયત્ન કરો.', 'error');
@@ -408,7 +426,7 @@
     if (slot.text.trim()) {
       return 'લખાણ તૈયાર ✓';
     }
-    return 'બાકી છે';
+    return slot.isExtra ? 'વૈકલ્પિક' : 'ફરજિયાત • બાકી';
   }
 
   function buildSlotCardElement(slot) {
@@ -417,6 +435,7 @@
     card.id = `slot-card-${slot.id}`;
     const hasContent = slot.files.length > 0 || slot.text.trim().length > 0;
     if (hasContent) card.classList.add('has-content');
+    if (slot.hasError) card.classList.add('has-error');
 
     // Header
     const head = document.createElement('div');
@@ -444,7 +463,7 @@
     } else {
       const h3 = document.createElement('h3');
       h3.className = 'slot-title';
-      h3.textContent = slot.title;
+      h3.innerHTML = `${slot.title} <span class="req-star" aria-label="Required">*</span>`;
       const sub = document.createElement('p');
       sub.className = 'slot-subtitle';
       sub.textContent = slot.subtitle;
@@ -595,6 +614,18 @@
           hint.textContent = v.text;
 
           const nowHas = slot.files.length > 0 || slot.text.trim().length > 0;
+          if (nowHas && v.cls === 'ok') {
+            slot.hasError = false;
+            slot.errorMessage = '';
+            card.classList.remove('has-error');
+            const errEl = card.querySelector('.field-error-msg');
+            if (errEl) errEl.remove();
+            refreshValidationBannerIfVisible();
+          } else if (nowHas && slot.hasError && slot.files.length > 0) {
+            slot.hasError = false;
+            slot.errorMessage = '';
+            card.classList.remove('has-error');
+          }
           card.classList.toggle('has-content', nowHas);
           statusBadge.textContent = getStatusLabel(slot);
           tabText.textContent = `${slot.id === 'email_id' ? 'ઈમેલ લખો' : 'નંબર લખો'}${slot.text.trim() ? ' ✓' : ''}`;
@@ -611,6 +642,14 @@
         ta.addEventListener('input', () => {
           slot.text = ta.value;
           const nowHas = slot.files.length > 0 || slot.text.trim().length > 0;
+          if (nowHas && slot.hasError) {
+            slot.hasError = false;
+            slot.errorMessage = '';
+            card.classList.remove('has-error');
+            const errEl = card.querySelector('.field-error-msg');
+            if (errEl) errEl.remove();
+            refreshValidationBannerIfVisible();
+          }
           card.classList.toggle('has-content', nowHas);
           statusBadge.textContent = getStatusLabel(slot);
           tabText.textContent = `લખાણ લખો (Text)${slot.text.trim() ? ' ✓' : ''}`;
@@ -618,6 +657,13 @@
         });
         card.appendChild(ta);
       }
+    }
+
+    if (slot.hasError && slot.errorMessage) {
+      const errDiv = document.createElement('div');
+      errDiv.className = 'field-error-msg';
+      errDiv.textContent = slot.errorMessage;
+      card.appendChild(errDiv);
     }
 
     return card;
@@ -665,17 +711,165 @@
     renderAllExtraSlots();
   });
 
+  function collectValidationIssues() {
+    const issues = [];
+
+    if (!flatNumberEl.value.trim()) {
+      issues.push({
+        type: 'flat',
+        label: 'ફ્લેટ નંબર (Flat Number)',
+        message: 'કૃપા કરીને ફ્લેટ નંબર લખો (દા.ત. A-101)',
+        element: flatCardEl
+      });
+    }
+
+    for (const slot of state.slots) {
+      const hasFiles = slot.files.length > 0;
+      const trimmed = slot.text.trim();
+      const lockedPdf = slot.files.find((f) => f.category === 'pdf' && f.pdfMeta && f.pdfMeta.needsPassword);
+
+      if (lockedPdf) {
+        issues.push({
+          type: 'slot',
+          slot,
+          label: slot.title,
+          message: `"${lockedPdf.file.name}" પાસવર્ડથી લોક છે — પહેલા પાસવર્ડ નાખી ખોલો.`,
+          element: document.getElementById(`slot-card-${slot.id}`)
+        });
+      } else if (!hasFiles && !trimmed) {
+        issues.push({
+          type: 'slot',
+          slot,
+          label: slot.title,
+          message: 'આ વિગત ફરજિયાત છે — ફોટો/PDF/DOC અથવા લખાણ ઉમેરો.',
+          element: document.getElementById(`slot-card-${slot.id}`)
+        });
+      } else if (slot.id === 'email_id' && trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
+        issues.push({
+          type: 'slot',
+          slot,
+          label: slot.title,
+          message: 'કૃપા કરીને સાચો Email ID લખો (દા.ત. name@gmail.com).',
+          element: document.getElementById(`slot-card-${slot.id}`)
+        });
+      } else if (slot.id === 'mobile_number' && trimmed) {
+        const digits = trimmed.replace(/\D/g, '');
+        if (!(digits.length === 10 || (digits.length === 12 && digits.startsWith('91')))) {
+          issues.push({
+            type: 'slot',
+            slot,
+            label: slot.title,
+            message: 'કૃપા કરીને 10 અંકનો સાચો મોબાઈલ નંબર લખો.',
+            element: document.getElementById(`slot-card-${slot.id}`)
+          });
+        }
+      }
+    }
+
+    for (const extra of state.extraSlots) {
+      const lockedPdf = extra.files.find((f) => f.category === 'pdf' && f.pdfMeta && f.pdfMeta.needsPassword);
+      if (lockedPdf) {
+        issues.push({
+          type: 'slot',
+          slot: extra,
+          label: extra.title,
+          message: `"${lockedPdf.file.name}" પાસવર્ડથી લોક છે — પહેલા પાસવર્ડ નાખી ખોલો.`,
+          element: document.getElementById(`slot-card-${extra.id}`)
+        });
+      }
+    }
+
+    return issues;
+  }
+
+  function refreshValidationBannerIfVisible() {
+    if (validationErrorBox.classList.contains('hidden')) return;
+    const remaining = collectValidationIssues();
+    if (remaining.length === 0) {
+      validationErrorBox.classList.add('hidden');
+      validationErrorBox.innerHTML = '';
+    } else {
+      renderValidationBanner(remaining);
+    }
+  }
+
+  function renderValidationBanner(issues) {
+    validationErrorBox.innerHTML = '';
+    const title = document.createElement('div');
+    title.textContent = 'બધી વિગતો ફરજિયાત છે. PDF બનાવતા પહેલા નીચેની બાકી વિગતો પૂર્ણ કરો:';
+    const ul = document.createElement('ul');
+    for (const iss of issues) {
+      const li = document.createElement('li');
+      li.textContent = `${iss.label} — ${iss.message}`;
+      ul.appendChild(li);
+    }
+    validationErrorBox.appendChild(title);
+    validationErrorBox.appendChild(ul);
+    validationErrorBox.classList.remove('hidden');
+  }
+
+  function validateAllMandatoryFields() {
+    // Clear previous error markers
+    flatCardEl.classList.remove('has-error');
+    flatNumberErrorEl.classList.add('hidden');
+    state.slots.forEach((s) => { s.hasError = false; s.errorMessage = ''; });
+    state.extraSlots.forEach((s) => { s.hasError = false; s.errorMessage = ''; });
+
+    const issues = collectValidationIssues();
+    if (issues.length === 0) {
+      validationErrorBox.classList.add('hidden');
+      validationErrorBox.innerHTML = '';
+      renderAllCoreSlots();
+      renderAllExtraSlots();
+      return true;
+    }
+
+    for (const iss of issues) {
+      if (iss.type === 'flat') {
+        flatCardEl.classList.add('has-error');
+        flatNumberErrorEl.classList.remove('hidden');
+      } else if (iss.slot) {
+        iss.slot.hasError = true;
+        iss.slot.errorMessage = iss.message;
+      }
+    }
+
+    renderAllCoreSlots();
+    renderAllExtraSlots();
+    renderValidationBanner(issues);
+    showToast('કૃપા કરીને બધી ફરજિયાત વિગતો પૂર્ણ કરો!', 'error');
+
+    // Scroll to the first missing field
+    const first = issues[0];
+    const targetEl = first.type === 'flat'
+      ? flatCardEl
+      : document.getElementById(`slot-card-${first.slot.id}`);
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (first.type === 'flat') {
+      flatNumberEl.focus();
+    }
+    return false;
+  }
+
   // Reset All
   btnResetAll.addEventListener('click', () => {
     state.slots.forEach((s) => {
       s.files.forEach(revokeFilePreviews);
       s.files = [];
       s.text = '';
+      s.hasError = false;
+      s.errorMessage = '';
       s.activeTab = s.isContactField ? 'text' : 'files';
     });
     state.extraSlots.forEach((s) => s.files.forEach(revokeFilePreviews));
     state.extraSlots = [];
     flatNumberEl.value = '';
+    flatCardEl.classList.remove('has-error');
+    flatNumberErrorEl.classList.add('hidden');
+    validationErrorBox.classList.add('hidden');
+    validationErrorBox.innerHTML = '';
     state.customFilenameEdited = false;
     syncFilenameFromFlat();
     resultBox.classList.add('hidden');
@@ -697,6 +891,10 @@
 
   // Generate Final Merged PDF
   btnGeneratePdf.addEventListener('click', async () => {
+    if (!validateAllMandatoryFields()) {
+      return;
+    }
+
     const baseName = (outputFileNameEl.value || buildSuggestedBaseName(flatNumberEl.value))
       .trim()
       .replace(/\.pdf$/i, '')
