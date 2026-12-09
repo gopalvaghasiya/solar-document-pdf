@@ -747,13 +747,13 @@
         <div style="border-bottom:3px solid #f59e0b;padding-bottom:18px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;">
           <div>
             <div style="display:inline-block;background:#fef3c7;color:#b45309;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:0.05em;margin-bottom:8px;">
-              SOLAR APPLICATION DOCUMENT FILE
+              SARAL GREEN VALLEY &bull; G BUILDING
             </div>
-            <h1 style="margin:0;font-size:25px;font-weight:800;color:#0f2942;line-height:1.25;">
+            <h1 style="margin:0;font-size:24px;font-weight:800;color:#0f2942;line-height:1.25;">
               સોલાર અરજી ડોક્યુમેન્ટ સારાંશ
             </h1>
             <div style="font-size:13px;color:#475569;margin-top:4px;">
-              Solar KYC &amp; Electricity Connection Document Package
+              સરલ ગ્રીન વેલી (G બિલ્ડિંગ) &mdash; Solar KYC Document Package
             </div>
           </div>
           <div style="text-align:right;font-size:12px;color:#475569;">
@@ -774,7 +774,7 @@
               </div>
             </div>
             <div style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;color:#fde68a;">
-              Solar Application File
+              Saral Green Valley &bull; G Building
             </div>
           </div>
         ` : ''}
@@ -822,7 +822,7 @@
 
       <!-- Footer -->
       <div style="border-top:1px solid #e2e8f0;padding-top:12px;display:flex;justify-content:space-between;font-size:11px;color:#64748b;">
-        <span>${flatNumber ? `Flat No: ${escapeHtml(flatNumber)} &bull; ` : ''}Solar Document PDF Maker</span>
+        <span>Saral Green Valley - G Building${flatNumber ? ` &bull; Flat No: ${escapeHtml(flatNumber)}` : ''}</span>
         <span>Page 1 (Summary Cover)</span>
       </div>
     `;
@@ -862,10 +862,10 @@
   async function buildFinalSolarPdf(payload, onProgress) {
     const options = payload.options || {};
     const flatNumber = (payload.flatNumber || '').trim();
-    const flatPrefix = flatNumber ? `Flat ${flatNumber} • ` : '';
+    const flatPrefix = flatNumber ? `Saral Green Valley (G) • Flat ${flatNumber} • ` : 'Saral Green Valley (G) • ';
     const mergedPdf = await global.PDFLib.PDFDocument.create();
-    mergedPdf.setTitle(flatNumber ? `Flat ${flatNumber} - Solar Application Documents` : 'Solar Application Documents');
-    mergedPdf.setCreator('Solar Document PDF Maker');
+    mergedPdf.setTitle(flatNumber ? `Saral Green Valley G Building - Flat ${flatNumber} - Solar Documents` : 'Saral Green Valley G Building - Solar Documents');
+    mergedPdf.setCreator('Solar Document PDF Maker - Saral Green Valley G Building');
 
     const allSlots = [...payload.slots, ...(payload.extraSlots || [])];
 

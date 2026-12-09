@@ -122,11 +122,11 @@
       .trim()
       .replace(/[^A-Za-z0-9\u0A80-\u0AFF_-]+/g, '_')
       .replace(/^_+|_+$/g, '');
-    if (!cleanFlat) return 'Solar_Documents';
+    if (!cleanFlat) return 'Saral_Green_Valley_G_Solar';
     if (/^flat[_-]?/i.test(cleanFlat)) {
-      return `${cleanFlat}_Solar_Documents`;
+      return `${cleanFlat}_Saral_Green_Valley_G_Solar`;
     }
-    return `Flat_${cleanFlat}_Solar_Documents`;
+    return `Flat_${cleanFlat}_Saral_Green_Valley_G_Solar`;
   }
 
   function syncFilenameFromFlat() {
@@ -134,9 +134,9 @@
       const base = buildSuggestedBaseName(flatNumberEl.value);
       outputFileNameEl.value = base;
     }
-    const displayBase = (outputFileNameEl.value || 'Solar_Documents')
+    const displayBase = (outputFileNameEl.value || 'Saral_Green_Valley_G_Solar')
       .trim()
-      .replace(/\.pdf$/i, '') || 'Solar_Documents';
+      .replace(/\.pdf$/i, '') || 'Saral_Green_Valley_G_Solar';
     filenamePreviewText.textContent = `${displayBase}.pdf`;
   }
 
